@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="मेरो हिसाब">
+<meta name="theme-color" content="#0f172a">
+<title>मेरो हिसाब</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Segoe UI',sans-serif;background:#0f172a;color:#e2e8f0;min-height:100vh;padding-bottom:90px}
+.header{background:linear-gradient(135deg,#1e293b,#0f172a);padding:18px 16px 14px;border-bottom:1px solid #1e293b}
+.header-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.header h1{font-size:21px;font-weight:700;color:#f8fafc}
+.header p{font-size:12px;color:#64748b;margin-top:2px}
+.sync-btn{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:7px 11px;color:#94a3b8;font-size:12px;cursor:pointer;display:flex;align-items:center;gap:5px;font-family:inherit}
+.sync-btn.syncing{color:#38bdf8;border-color:#38bdf8}
+.sync-btn.ok{color:#22c55e;border-color:#22c55e}
+.sync-btn.err{color:#ef4444;border-color:#ef4444}
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card{background:#1e293b;border-radius:11px;padding:11px 13px}
+.card .label{font-size:11px;color:#64748b;margin-bottom:3px}
+.card .value{font-size:17px;font-weight:700}
+
+/* NAV TABS */
+.nav-tabs{display:flex;background:#1e293b;border-bottom:1px solid #334155;overflow-x:auto}
+.nav-tab{flex:1;padding:11px 6px;border:none;background:transparent;color:#64748b;font-size:13px;font-weight:600;cursor:pointer;font-family:inherit;white-space:nowrap;border-bottom:2px solid transparent;min-width:70px}
+.nav-tab.active{color:#818cf8;border-bottom-color:#6366f1}
+
+.page{display:none;padding:14px 16px}
+.page.active{display:block}
+
+/* ENTRIES */
+.filter-tabs{display:flex;gap:5px;margin-bottom:12px}
+.filter-tabs button{flex:1;padding:7px 4px;border-radius:8px;border:none;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit}
+.entries{display:flex;flex-direction:column;gap:7px}
+.entry{background:#1e293b;border-radius:11px;padding:11px 13px;display:flex;align-items:center;gap:11px}
+.entry-icon{width:38px;height:38px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:17px;flex-shrink:0}
+.entry-info{flex:1;min-width:0}
+.entry-title{font-weight:600;font-size:13px;color:#f1f5f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.entry-meta{font-size:10px;color:#64748b;margin-top:2px}
+.tag{background:#0f172a;border-radius:4px;padding:1px 5px;margin-right:4px}
+.entry-right{text-align:right;flex-shrink:0}
+.entry-amount{font-weight:700;font-size:14px}
+.entry-actions{display:flex;gap:3px;margin-top:3px;justify-content:flex-end}
+.btn-edit{background:#334155;border:none;border-radius:5px;padding:2px 7px;font-size:11px;color:#94a3b8;cursor:pointer}
+.btn-del{background:#450a0a;border:none;border-radius:5px;padding:2px 7px;font-size:11px;color:#f87171;cursor:pointer}
+.empty{text-align:center;padding:40px 20px;color:#475569}
+.empty div{font-size:38px;margin-bottom:8px}
+
+/* LOAN */
+.loan-card{background:#1e293b;border-radius:12px;padding:14px;margin-bottom:10px}
+.loan-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px}
+.loan-name{font-weight:700;font-size:15px;color:#f1f5f9}
+.loan-type-badge{font-size:10px;padding:2px 8px;border-radius:20px;font-weight:600}
+.loan-progress{background:#0f172a;border-radius:6px;height:8px;margin:8px 0}
+.loan-bar{height:8px;border-radius:6px;transition:width 0.4s}
+.loan-stats{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:8px}
+.loan-stat{background:#0f172a;border-radius:8px;padding:8px;text-align:center}
+.loan-stat .ls-label{font-size:10px;color:#64748b;margin-bottom:2px}
+.loan-stat .ls-val{font-size:13px;font-weight:700}
+.loan-actions{display:flex;gap:6px;margin-top:10px}
+.btn-kista{flex:1;padding:8px;border-radius:8px;border:none;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit}
+.btn-loan-edit{padding:8px 12px;border-radius:8px;border:1px solid #334155;background:transparent;color:#94a3b8;font-size:13px;cursor:pointer;font-family:inherit}
+.btn-loan-del{padding:8px 12px;border-radius:8px;border:none;background:#450a0a;color:#f87171;font-size:13px;cursor:pointer;font-family:inherit}
+.kista-list{margin-top:10px;border-top:1px solid #334155;padding-top:8px;display:none}
+.kista-list.open{display:block}
+.kista-item{display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #0f172a;font-size:12px}
+.kista-item:last-child{border-bottom:none}
+
+/* MODALS & FORMS */
+.fab{position:fixed;bottom:24px;right:24px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;color:#fff;font-size:26px;cursor:pointer;box-shadow:0 8px 24px #6366f155;display:flex;align-items:center;justify-content:center;z-index:100}
+.overlay{position:fixed;inset:0;background:#000000bb;z-index:200;display:flex;align-items:flex-end}
+.modal{background:#1e293b;border-radius:20px 20px 0 0;padding:22px 18px 38px;width:100%;max-width:480px;margin:0 auto;max-height:92vh;overflow-y:auto}
+.modal h2{font-size:17px;color:#f8fafc}
+.modal-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.btn-close{background:#334155;border:none;border-radius:8px;padding:5px 10px;color:#94a3b8;cursor:pointer;font-size:14px}
+.type-toggle{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px;margin-bottom:14px}
+.type-btn{padding:8px 4px;border-radius:9px;border:2px solid transparent;background:#0f172a;font-weight:700;font-size:12px;cursor:pointer;color:#64748b;font-family:inherit}
+.form-group{display:flex;flex-direction:column;gap:10px}
+input,select{background:#0f172a;border:1px solid #334155;border-radius:9px;padding:10px 12px;color:#e2e8f0;font-size:14px;outline:none;width:100%;font-family:inherit}
+select option{background:#1e293b}
+.btn-save{padding:12px;border-radius:11px;border:none;color:#fff;font-weight:700;font-size:15px;cursor:pointer;width:100%;font-family:inherit}
+.btn-cancel-edit{padding:9px;border-radius:11px;border:1px solid #334155;background:transparent;color:#94a3b8;font-size:14px;cursor:pointer;width:100%;font-family:inherit;display:none}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.form-label{font-size:11px;color:#64748b;margin-bottom:2px}
+.section-label{font-size:12px;font-weight:600;color:#94a3b8;margin-bottom:6px;margin-top:4px}
+
+/* DATE PICKER */
+.date-picker{background:#0f172a;border:1px solid #334155;border-radius:11px;padding:10px}
+.date-picker-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.date-picker-header button{background:#1e293b;border:none;border-radius:6px;padding:3px 9px;color:#94a3b8;cursor:pointer;font-size:15px}
+.date-picker-header span{color:#f1f5f9;font-weight:600;font-size:13px}
+.month-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:3px;margin-bottom:8px}
+.month-btn{padding:5px 2px;border-radius:6px;border:1px solid transparent;background:#1e293b;color:#94a3b8;font-size:10px;cursor:pointer;font-family:inherit;text-align:center}
+.month-btn.active{border-color:#6366f1;color:#818cf8;background:#6366f118}
+.day-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.day-header{text-align:center;font-size:9px;color:#475569;padding:2px}
+.day-btn{padding:5px 2px;border-radius:6px;border:1px solid transparent;background:transparent;color:#94a3b8;font-size:11px;cursor:pointer;font-family:inherit;text-align:center}
+.day-btn:hover{background:#1e293b}
+.day-btn.active{background:#6366f1;color:#fff;border-color:#6366f1}
+.day-btn.today{border-color:#334155;color:#e2e8f0}
+.sel-date{background:#0f172a;border:1px solid #6366f1;border-radius:9px;padding:9px 12px;color:#818cf8;font-size:13px;font-weight:600}
+
+/* AUTOCOMPLETE */
+.ac-wrap{position:relative}
+.ac-list{position:absolute;top:100%;left:0;right:0;background:#1e293b;border:1px solid #6366f1;border-radius:9px;z-index:500;margin-top:3px;overflow:hidden;box-shadow:0 8px 24px #00000055}
+.ac-item{padding:9px 13px;font-size:13px;color:#e2e8f0;cursor:pointer;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #0f172a}
+.ac-item:last-child{border-bottom:none}
+.ac-item:hover,.ac-item.active{background:#6366f118;color:#818cf8}
+.ac-meta{font-size:10px;color:#64748b}
+
+/* TOAST */
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid #334155;border-radius:10px;padding:9px 16px;font-size:13px;color:#e2e8f0;z-index:999;opacity:0;transition:opacity .3s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+.toast.success{border-color:#22c55e;color:#22c55e}
+.toast.error{border-color:#ef4444;color:#ef4444}
+
+.hidden{display:none!important}
+@keyframes spin{to{transform:rotate(360deg)}}
+.spin{display:inline-block;animation:spin 1s linear infinite}
+
+/* DESKTOP */
+@media(min-width:768px){
+  body{padding-bottom:0;display:flex;flex-direction:column;height:100vh;overflow:hidden}
+  .header{flex-shrink:0;padding:16px 28px}
+  .header>div{max-width:none!important}
+  .summary-grid{grid-template-columns:repeat(4,1fr);gap:12px}
+  .card .value{font-size:20px}
+  .nav-tabs{flex-shrink:0}
+  .nav-tab{font-size:14px;padding:13px 10px}
+  .desktop-body{display:flex;flex:1;overflow:hidden}
+  .page{flex:1;overflow-y:auto;max-width:none;padding:20px 28px}
+  .page.active{display:flex;flex-direction:column}
+  .desktop-sidebar{width:340px;flex-shrink:0;background:#1e293b;border-left:1px solid #334155;padding:20px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:12px}  .desktop-sidebar h2{font-size:15px;color:#f8fafc;font-weight:700}
+  .fab{display:none!important}
+  .overlay{display:none!important}
+}
+@media(max-width:767px){
+  .desktop-body{display:contents}
+  .desktop-sidebar{display:none}
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div style="max-width:480px;margin:0 auto">
+    <div class="header-top">
+      <div>
+        <h1>💰 मेरो हिसाब</h1>
+        <p id="today-bs">लोड हुँदैछ...</p>
+      </div>
+      <button class="sync-btn" id="sync-btn" onclick="syncNow()">
+        <span id="sync-icon">☁️</span><span id="sync-text">Sync</span>
+      </button>
+    </div>
+    <div class="summary-grid">
+      <div class="card" style="border:1px solid #22c55e22"><div class="label">📈 आम्दानी</div><div class="value" style="color:#22c55e" id="tot-amdaini">रू ०</div></div>
+      <div class="card" style="border:1px solid #ef444422"><div class="label">📉 खर्च</div><div class="value" style="color:#ef4444" id="tot-kharcha">रू ०</div></div>
+      <div class="card" style="border:1px solid #38bdf822"><div class="label">🏦 बचत</div><div class="value" id="tot-bachat">रू ०</div></div>
+      <div class="card" style="border:1px solid #a855f722"><div class="label">🏦 कर्जा बाँकी</div><div class="value" style="color:#a855f7" id="tot-loan">रू ०</div></div>
+      <div class="card" style="border:1px solid #f59e0b22;grid-column:span 2"><div class="label">🔄 दिनु बाँकी <span style="color:#22c55e">↑</span> / लिनु बाँकी <span style="color:#f59e0b">↓</span></div><div style="display:flex;gap:16px"><div class="value" style="color:#22c55e" id="tot-dinu">रू ०</div><span style="color:#334155;font-size:20px">|</span><div class="value" style="color:#f59e0b" id="tot-linu">रू ०</div></div></div>
+    </div>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav-tabs">
+  <button class="nav-tab active" id="ntab-main" onclick="showPage('main')">📊 हिसाब</button>
+  <button class="nav-tab" id="ntab-baki" onclick="showPage('baki')">🔄 बाँकी</button>
+  <button class="nav-tab" id="ntab-loan" onclick="showPage('loan')">🏦 कर्जा</button>
+</div>
+
+<div class="desktop-body">
+
+<!-- MAIN PAGE -->
+<div class="page active" id="page-main">
+  <div class="filter-tabs">
+    <button id="tab-all" onclick="setFilter('all')">सबै</button>
+    <button id="tab-kharcha" onclick="setFilter('kharcha')">खर्च</button>
+    <button id="tab-amdaini" onclick="setFilter('amdaini')">आम्दानी</button>
+    <button id="tab-baki" onclick="setFilter('baki')">बाँकी</button>
+  </div>
+  <div class="entries" id="entries-list"></div>
+  <div class="empty hidden" id="empty-main"><div>📋</div><p>कुनै रेकर्ड छैन</p></div>
+</div>
+
+<!-- BAKI PAGE -->
+<div class="page" id="page-baki">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <span style="font-weight:700;font-size:15px;color:#f1f5f9">बाँकी व्यवस्थापन</span>
+    <button onclick="openBakiForm()" style="background:linear-gradient(135deg,#f59e0b,#d97706);border:none;border-radius:9px;padding:8px 14px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">+ नयाँ बाँकी</button>
+  </div>
+  <!-- Sub filter -->
+  <div style="display:flex;gap:6px;margin-bottom:12px">
+    <button id="btab-all" onclick="setBakiFilter('all')" style="flex:1;padding:7px 4px;border-radius:8px;border:none;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">सबै</button>
+    <button id="btab-dinu" onclick="setBakiFilter('dinu')" style="flex:1;padding:7px 4px;border-radius:8px;border:none;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">दिनु बाँकी</button>
+    <button id="btab-linu" onclick="setBakiFilter('linu')" style="flex:1;padding:7px 4px;border-radius:8px;border:none;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">लिनु बाँकी</button>
+    <button id="btab-settled" onclick="setBakiFilter('settled')" style="flex:1;padding:7px 4px;border-radius:8px;border:none;font-size:11px;font-weight:600;cursor:pointer;font-family:inherit">सकियो</button>
+  </div>
+  <div id="baki-list"></div>
+  <div class="empty hidden" id="empty-baki"><div>🔄</div><p>कुनै बाँकी छैन</p></div>
+</div>
+
+<!-- LOAN PAGE -->
+<div class="page" id="page-loan">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+    <span style="font-weight:700;font-size:15px;color:#f1f5f9">कर्जा व्यवस्थापन</span>
+    <button onclick="openLoanForm()" style="background:linear-gradient(135deg,#6366f1,#8b5cf6);border:none;border-radius:9px;padding:8px 14px;color:#fff;font-weight:700;font-size:13px;cursor:pointer;font-family:inherit">+ नयाँ कर्जा</button>
+  </div>
+  <div id="loan-list"></div>
+  <div class="empty hidden" id="empty-loan"><div>🏦</div><p>कुनै कर्जा छैन</p></div>
+</div>
+
+<!-- DESKTOP SIDEBAR -->
+<div class="desktop-sidebar" id="desktop-sidebar">
+  <h2 id="sidebar-title">➕ नयाँ रेकर्ड</h2>
+  <div id="sidebar-content"></div>
+</div>
+
+</div><!-- end desktop-body -->
+
+<!-- MOBILE FAB -->
+<button class="fab" onclick="openMobileForm()">+</button>
+
+<!-- MOBILE MODAL -->
+<div class="overlay hidden" id="modal-overlay" onclick="if(event.target===this)closeModal()">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="modal-title">नयाँ रेकर्ड</h2>
+      <button class="btn-close" onclick="closeModal()">✕</button>
+    </div>
+    <div id="modal-content"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const SCRIPT_URL="https://script.google.com/macros/s/AKfycbzqLICf3DldVswReB5h8CadWB_MGocVUGO8AlWgPSfiGH35Rzh82HkTi72C-PvaKHX_/exec";
+
+// ── BS CONVERSION ──────────────────────────────────
+const BS_MONTHS=["बैशाख","जेठ","असार","श्रावण","भाद्र","आश्विन","कार्तिक","मंसिर","पुष","माघ","फागुन","चैत्र"];
+const BS_DAYS=["आइत","सोम","मंगल","बुध","बिहि","शुक्र","शनि"];
+const NPN=["०","१","२","३","४","५","६","७","८","९"];
+const BS_DATA=[[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,31,32,31,31,29,30,30,29,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30],[31,32,31,32,30,31,30,29,30,29,30,30],[31,32,31,32,31,30,29,30,29,30,29,31],[31,31,32,31,31,31,30,29,30,29,30,30],[31,31,32,32,31,30,30,29,30,29,30,30],[31,32,31,32,31,30,30,30,29,29,30,31],[30,32,31,32,31,30,30,30,29,30,29,31],[31,31,32,31,31,30,30,30,29,30,29,30],[31,31,32,31,31,30,30,30,29,30,30,30]];
+const BS_START=2000;
+const AD_EPOCH=new Date(1943,3,14);
+
+function adToBS(d){
+  let days=Math.floor((d-AD_EPOCH)/86400000);
+  let y=BS_START,m=0,day=1;
+  for(let i=0;i<BS_DATA.length;i++){
+    for(let j=0;j<12;j++){
+      const n=BS_DATA[i][j];
+      if(days<n){return{year:BS_START+i,month:j,day:days+1}}
+      days-=n;
+    }
+  }
+  return{year:y,month:m,day:day};
+}
+function bsToAD(y,m,d){
+  let tot=0;
+  const yi=y-BS_START;
+  for(let i=0;i<yi;i++)for(let j=0;j<12;j++)tot+=BS_DATA[i][j];
+  for(let j=0;j<m;j++)tot+=BS_DATA[yi][j];
+  tot+=d-1;
+  return new Date(AD_EPOCH.getTime()+tot*86400000);
+}
+function nn(n){return String(n).split('').map(c=>NPN[+c]||c).join('')}
+function bsISO(y,m,d){return bsToAD(y,m,d).toISOString().split('T')[0]}
+function isoToBS(iso){return adToBS(new Date(iso+'T00:00:00'))}
+function fmtBS(iso){if(!iso)return'';try{const b=isoToBS(iso);return`${nn(b.year)} ${BS_MONTHS[b.month]} ${nn(b.day)}`}catch(e){return iso}}
+function fmtNPR(n){return'रू '+Number(n).toLocaleString('ne-NP')}
+
+const todayAD=new Date();
+const todayBS=adToBS(todayAD);
+
+// ── STATE ──────────────────────────────────────────
+// Data always comes from Google Sheet — no localStorage cache
+let entries=[];
+let deletedIds=[];
+let loans=[];
+let deletedLoanIds=[];
+let bakis=[];
+let deletedBakiIds=[];
+let isOnline=false; // start assuming offline until sheet loads
+let currentFilter='all';
+let bakiFilter='all';
+let editId=null;
+let editLoanId=null;
+let editBakiId=null;
+let isSyncing=false;
+let currentPage='main';
+let acIdx=-1;
+let kistaTargetId=null;
+let bakiKistaTargetId=null;
+let loanType='liyo';
+let bakiType='dinu';
+
+// Date picker state
+let dpY=todayBS.year,dpM=todayBS.month,dpD=todayBS.day;
+let dpISO=bsISO(dpY,dpM,dpD);
+let dpTarget=''; // which display el to update
+
+function saveLocal(){
+  // Data is stored only in Google Sheet — no local cache
+}
+
+function isDesktop(){return window.innerWidth>=768;}
+
+// ── SYNC ──────────────────────────────────────────
+function jsonpFetch(url){
+  return new Promise((res,rej)=>{
+    const cb='cb_'+Date.now();
+    const s=document.createElement('script');
+    const t=setTimeout(()=>{cleanup();rej(new Error('timeout'))},12000);
+    function cleanup(){clearTimeout(t);delete window[cb];if(s.parentNode)document.body.removeChild(s)}
+    window[cb]=(data)=>{cleanup();res(data)};
+    s.src=url+(url.includes('?')?'&':'?')+'callback='+cb+'&t='+Date.now();
+    s.onerror=()=>{cleanup();rej(new Error('err'))};
+    document.body.appendChild(s);
+  });
+}
+
+async function syncNow(){
+  if(isSyncing)return;
+  isSyncing=true;
+  setSyncState('syncing','🔄','लोड...');
+  try{
+    // Pull from sheet
+    const data=await jsonpFetch(SCRIPT_URL);
+    entries=[];loans=[];bakis=[];
+    if(Array.isArray(data)){
+      data.forEach(r=>{
+        if(!r[0])return;
+        if(r[7]==='loan'){
+          loans.push({id:Number(r[0]),name:String(r[1]),type:String(r[2]),principal:Number(r[3]),rate:Number(r[4]),months:Number(r[5]),startDate:String(r[6]),kistalList:JSON.parse(r[8]||'[]')});
+        } else if(r[7]==='baki'){
+          bakis.push({id:Number(r[0]),name:String(r[1]),type:String(r[2]),amount:Number(r[3]),date:String(r[4]),note:String(r[5]||''),payments:JSON.parse(r[8]||'[]'),settled:r[9]==='true'});
+        } else {
+          entries.push({id:Number(r[0]),type:String(r[1]||'kharcha'),title:String(r[2]||''),category:String(r[3]||''),amount:Number(r[4])||0,date:String(r[5]||dpISO),note:String(r[6]||'')});
+        }
+      });
+    }
+    isOnline=true;
+    setSyncState('ok','✅','Online');
+    showToast('✅ Data लोड भयो!','success');
+    renderAll();
+    showOfflineBanner(false);
+  }catch(e){
+    isOnline=false;
+    setSyncState('err','❌','Offline');
+    showOfflineBanner(true);
+    showToast('❌ Internet छैन — data हेर्न मिल्दैन','error');
+  }
+  isSyncing=false;
+  setTimeout(()=>{
+    if(isOnline)setSyncState('ok','☁️','Online');
+  },3000);
+}
+
+async function pushToSheet(){
+  try{
+    const rows=[
+      ...entries.map(e=>[e.id,e.type,e.title,e.category,e.amount,e.date,e.note,'','']),
+      ...loans.map(l=>[l.id,l.name,l.type,l.principal,l.rate,l.months,l.startDate,'loan',JSON.stringify(l.kistalList||[])]),
+      ...bakis.map(b=>[b.id,b.name,b.type,b.amount,b.date,b.note||'','','baki',JSON.stringify(b.payments||[]),String(b.settled||false)])
+    ];
+    const enc=encodeURIComponent(JSON.stringify(rows));
+    await jsonpFetch(SCRIPT_URL+'?action=save&data='+enc);
+    return true;
+  }catch(e){return false;}
+}
+
+function showOfflineBanner(show){
+  let banner=document.getElementById('offline-banner');
+  if(!banner){
+    banner=document.createElement('div');
+    banner.id='offline-banner';
+    banner.style.cssText='position:fixed;top:0;left:0;right:0;background:#ef4444;color:#fff;text-align:center;padding:10px;font-size:13px;font-weight:600;z-index:999;';
+    banner.textContent='❌ Internet छैन — कृपया internet जडान गर्नुस् र Sync थिच्नुस्';
+    document.body.prepend(banner);
+  }
+  banner.style.display=show?'block':'none';
+}
+
+function checkOnline(){
+  if(!isOnline){
+    showToast('❌ Internet छैन — entry गर्न मिल्दैन','error');
+    return false;
+  }
+  return true;
+}
+
+function setSyncState(cls,icon,text){
+  document.getElementById('sync-btn').className='sync-btn '+cls;
+  document.getElementById('sync-icon').innerHTML=cls==='syncing'?'<span class="spin">🔄</span>':icon;
+  document.getElementById('sync-text').textContent=text;
+}
+
+// ── TOAST ─────────────────────────────────────────
+function showToast(msg,type=''){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.className='toast show '+type;
+  setTimeout(()=>t.className='toast',3000);
+}
+
+// ── PAGE NAV ──────────────────────────────────────
+function showPage(p){
+  currentPage=p;
+  document.querySelectorAll('.page').forEach(el=>el.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(el=>el.classList.remove('active'));
+  document.getElementById('page-'+p).classList.add('active');
+  document.getElementById('ntab-'+p).classList.add('active');
+  updateSidebar();
+}
+
+// ── RENDER ALL ────────────────────────────────────
+function renderAll(){renderEntries();renderLoans();renderBakis();renderTotals();}
+
+function renderTotals(){
+  const amd=entries.filter(e=>e.type==='amdaini').reduce((s,e)=>s+e.amount,0);
+  const kha=entries.filter(e=>e.type==='kharcha').reduce((s,e)=>s+e.amount,0);
+  const bachat=amd-kha;
+  document.getElementById('tot-amdaini').textContent=fmtNPR(amd);
+  document.getElementById('tot-kharcha').textContent=fmtNPR(kha);
+  const be=document.getElementById('tot-bachat');
+  be.textContent=fmtNPR(bachat);be.style.color=bachat>=0?'#38bdf8':'#f87171';
+  const loanBaki=loans.reduce((s,l)=>{
+    const {totalPrinPaid}=calcPaidPrincipal(l);
+    return s+Math.max(0,l.principal-totalPrinPaid);
+  },0);
+  document.getElementById('tot-loan').textContent=fmtNPR(loanBaki);
+  const activeBakis=bakis.filter(b=>!b.settled);
+  const dinuBaki=activeBakis.filter(b=>b.type==='dinu').reduce((s,b)=>{
+    const paid=(b.payments||[]).reduce((a,p)=>a+p.amount,0);
+    return s+Math.max(0,b.amount-paid);
+  },0);
+  const linuBaki=activeBakis.filter(b=>b.type==='linu').reduce((s,b)=>{
+    const paid=(b.payments||[]).reduce((a,p)=>a+p.amount,0);
+    return s+Math.max(0,b.amount-paid);
+  },0);
+  document.getElementById('tot-dinu').textContent=fmtNPR(dinuBaki);
+  document.getElementById('tot-linu').textContent=fmtNPR(linuBaki);
+}
+
+// ── BAKI RENDER ───────────────────────────────────
+function setBakiFilter(f){
+  bakiFilter=f;
+  ['all','dinu','linu','settled'].forEach(x=>{
+    const b=document.getElementById('btab-'+x);
+    const cols={all:'#6366f1',dinu:'#22c55e',linu:'#f59e0b',settled:'#64748b'};
+    b.style.background=x===f?cols[x]:'#1e293b';
+    b.style.color=x===f?'#fff':'#94a3b8';
+  });
+  renderBakis();
+}
+
+function renderBakis(){
+  let list=bakis;
+  if(bakiFilter==='settled') list=bakis.filter(b=>b.settled);
+  else if(bakiFilter==='dinu') list=bakis.filter(b=>b.type==='dinu'&&!b.settled);
+  else if(bakiFilter==='linu') list=bakis.filter(b=>b.type==='linu'&&!b.settled);
+  else list=bakis.filter(b=>!b.settled);
+  list=[...list].sort((a,b)=>new Date(b.date)-new Date(a.date));
+
+  const el=document.getElementById('baki-list');
+  const empty=document.getElementById('empty-baki');
+  el.innerHTML='';
+  if(list.length===0){empty.classList.remove('hidden');return}
+  empty.classList.add('hidden');
+
+  list.forEach(b=>{
+    const paid=(b.payments||[]).reduce((s,p)=>s+p.amount,0);
+    const remaining=Math.max(0,b.amount-paid);
+    const pct=b.amount>0?Math.min(100,Math.round(paid/b.amount*100)):0;
+    const isDinu=b.type==='dinu';
+    const color=isDinu?'#22c55e':'#f59e0b';
+    const d=document.createElement('div');
+    d.className='loan-card';
+    d.style.border=`1px solid ${color}22`;
+    d.innerHTML=`
+      <div class="loan-header">
+        <div>
+          <div class="loan-name">${b.name}</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px">${fmtBS(b.date)}${b.note?' · '+b.note:''}</div>
+        </div>
+        <span class="loan-type-badge" style="background:${color}18;color:${color}">${isDinu?'दिनु बाँकी':'लिनु बाँकी'}</span>
+      </div>
+      ${b.settled?'<div style="background:#22c55e18;border-radius:8px;padding:6px 10px;font-size:12px;color:#22c55e;margin-bottom:8px">✅ भुक्तान सम्पन्न</div>':''}
+      <div class="loan-progress"><div class="loan-bar" style="width:${pct}%;background:${color}"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b;margin-bottom:4px">
+        <span>भुक्तान ${pct}%</span><span>बाँकी ${100-pct}%</span>
+      </div>
+      <div class="loan-stats">
+        <div class="loan-stat"><div class="ls-label">कुल</div><div class="ls-val" style="color:#f59e0b">${fmtNPR(b.amount)}</div></div>
+        <div class="loan-stat"><div class="ls-label">भुक्तान</div><div class="ls-val" style="color:#22c55e">${fmtNPR(paid)}</div></div>
+        <div class="loan-stat"><div class="ls-label">बाँकी</div><div class="ls-val" style="color:${color}">${fmtNPR(remaining)}</div></div>
+      </div>
+      <div class="loan-actions" style="margin-top:10px">
+        ${!b.settled?`<button class="btn-kista" onclick="openBakiPayForm(${b.id})" style="background:linear-gradient(135deg,${color},${isDinu?'#16a34a':'#d97706'})">💵 भुक्तान थप्नुस्</button>`:''}
+        ${!b.settled&&remaining===0?`<button onclick="settleBaki(${b.id})" style="background:#22c55e18;border:1px solid #22c55e;border-radius:8px;padding:8px 10px;color:#22c55e;font-size:12px;cursor:pointer;font-family:inherit">✅ सकियो</button>`:''}
+        <button class="btn-loan-edit" onclick="editBaki(${b.id})">✏️</button>
+        <button class="btn-loan-del" onclick="deleteBaki(${b.id})">🗑️</button>
+      </div>
+      <div class="kista-list" id="bl-${b.id}">
+        ${(b.payments||[]).length===0?'<div style="font-size:12px;color:#475569;padding:6px 0">भुक्तान छैन</div>':
+          (b.payments||[]).slice().reverse().map((p,i,arr)=>`
+          <div class="kista-item">
+            <span>${fmtBS(p.date)}${p.note?' · '+p.note:''}</span>
+            <div style="display:flex;align-items:center;gap:6px">
+              <span style="color:${color};font-weight:600">${fmtNPR(p.amount)}</span>
+              <button onclick="deleteBakiPay(${b.id},${arr.length-1-i})" style="background:#450a0a;border:none;border-radius:4px;padding:1px 6px;color:#f87171;cursor:pointer;font-size:10px">✕</button>
+            </div>
+          </div>`).join('')}
+        <button onclick="toggleBakiList(${b.id})" style="background:transparent;border:none;color:#64748b;font-size:11px;cursor:pointer;padding:4px 0;font-family:inherit">▲ बन्द</button>
+      </div>
+      <button onclick="toggleBakiList(${b.id})" id="bltoggle-${b.id}" style="background:transparent;border:none;color:${color};font-size:11px;cursor:pointer;padding:4px 0;font-family:inherit;margin-top:4px">▼ भुक्तान हेर्नुस् (${(b.payments||[]).length})</button>`;
+    el.appendChild(d);
+  });
+}
+
+function toggleBakiList(id){
+  const el=document.getElementById('bl-'+id);
+  const btn=document.getElementById('bltoggle-'+id);
+  const open=el.classList.toggle('open');
+  if(btn)btn.style.display=open?'none':'block';
+}
+
+function settleBaki(id){if(!checkOnline())return;
+  if(confirm('यो बाँकी सम्पन्न भएको mark गर्ने?')){
+    bakis=bakis.map(b=>b.id===id?{...b,settled:true}:b);
+    saveLocal();renderAll();showToast('✅ सेभ हुँदैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ सम्पन्न!','success'):showToast('❌ Error','error'));
+  }
+}
+
+function deleteBakiPay(bakiId,pIdx){if(!checkOnline())return;
+  if(confirm('यो भुक्तान मेट्ने?')){
+    bakis=bakis.map(b=>{
+      if(b.id===bakiId){const ps=[...(b.payments||[])];ps.splice(pIdx,1);return{...b,payments:ps}}return b;
+    });
+    saveLocal();renderAll();showToast('🗑️ मेट्दैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ मेटियो!','success'):showToast('❌ Error','error'));
+  }
+}
+
+const TYPE_COLORS={kharcha:'#ef4444',amdaini:'#22c55e',baki:'#f59e0b'};
+const CATS={kharcha:['खाना','यातायात','लुगा','स्वास्थ्य','मनोरञ्जन','शिक्षा','अन्य'],amdaini:['तलब','व्यापार','उपहार','अन्य'],baki:[]};
+
+function renderEntries(){
+  const filt=currentFilter==='all'?[...entries]:entries.filter(e=>e.type===currentFilter);
+  filt.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const list=document.getElementById('entries-list');
+  const empty=document.getElementById('empty-main');
+  list.innerHTML='';
+  if(filt.length===0){empty.classList.remove('hidden');return}
+  empty.classList.add('hidden');
+  filt.forEach(e=>{
+    const c=TYPE_COLORS[e.type]||'#94a3b8';
+    const ic=e.type==='kharcha'?'💸':e.type==='amdaini'?'💵':'🔄';
+    const sign=e.type==='kharcha'?'-':'+';
+    const d=document.createElement('div');
+    d.className='entry';d.style.border=`1px solid ${c}22`;
+    d.innerHTML=`<div class="entry-icon" style="background:${c}18">${ic}</div>
+    <div class="entry-info"><div class="entry-title">${e.title}</div>
+    <div class="entry-meta">${e.category?`<span class="tag">${e.category}</span>`:''} ${fmtBS(e.date)}${e.note?' · '+e.note:''}</div></div>
+    <div class="entry-right"><div class="entry-amount" style="color:${c}">${sign}${fmtNPR(e.amount)}</div>
+    <div class="entry-actions"><button class="btn-edit" onclick="editEntry(${e.id})">✏️</button><button class="btn-del" onclick="deleteEntry(${e.id})">🗑️</button></div></div>`;
+    list.appendChild(d);
+  });
+}
+
+function setFilter(f){
+  currentFilter=f;
+  ['all','kharcha','amdaini','baki'].forEach(x=>{
+    const b=document.getElementById('tab-'+x);
+    const cols={all:'#6366f1',kharcha:'#ef4444',amdaini:'#22c55e',baki:'#f59e0b'};
+    b.style.background=x===f?cols[x]:'#1e293b';
+    b.style.color=x===f?'#fff':'#94a3b8';
+  });
+  renderEntries();
+}
+
+// ── LOAN RENDER ───────────────────────────────────
+
+// Amortization: साँवा र व्याज छुट्याउने
+function calcAmortization(principal, annualRate, months){
+  const r = annualRate / (12 * 100);
+  let emi = 0;
+  if(r > 0 && months > 0){
+    emi = principal * r * Math.pow(1+r, months) / (Math.pow(1+r, months) - 1);
+  } else if(months > 0){
+    emi = principal / months;
+  }
+  // Build schedule
+  let balance = principal;
+  const schedule = [];
+  for(let i = 0; i < months; i++){
+    const interest = r > 0 ? balance * r : 0;
+    const prinPart = emi - interest;
+    balance = Math.max(0, balance - prinPart);
+    schedule.push({ emi: Math.round(emi), interest: Math.round(interest), principal: Math.round(prinPart), balance: Math.round(balance) });
+  }
+  return { emi: Math.round(emi), schedule };
+}
+
+// किस्ता list बाट कति साँवा तिरियो calculate
+function calcPaidPrincipal(loan){
+  const r = loan.rate / (12 * 100);
+  const { schedule } = calcAmortization(loan.principal, loan.rate, loan.months);
+  let totalPrinPaid = 0;
+  let totalInterestPaid = 0;
+  (loan.kistalList || []).forEach((k, i) => {
+    const s = schedule[i];
+    if(s){
+      totalPrinPaid += s.principal;
+      totalInterestPaid += s.interest;
+    } else {
+      // extra payment — assume all principal
+      totalPrinPaid += k.amount;
+    }
+  });
+  return { totalPrinPaid, totalInterestPaid };
+}
+
+function renderLoans(){
+  const list=document.getElementById('loan-list');
+  const empty=document.getElementById('empty-loan');
+  list.innerHTML='';
+  if(loans.length===0){empty.classList.remove('hidden');return}
+  empty.classList.add('hidden');
+  loans.forEach(l=>{
+    const { emi, schedule } = calcAmortization(l.principal, l.rate, l.months);
+    const kistaCount = (l.kistalList||[]).length;
+    const { totalPrinPaid, totalInterestPaid } = calcPaidPrincipal(l);
+    const principalBaki = Math.max(0, l.principal - totalPrinPaid);
+    const totalPaid = (l.kistalList||[]).reduce((s,k)=>s+k.amount, 0);
+    const pct = l.principal > 0 ? Math.min(100, Math.round(totalPrinPaid / l.principal * 100)) : 0;
+    const totalInterest = schedule.reduce((s,x)=>s+x.interest, 0);
+    const isLiyo = l.type === 'liyo';
+    const barColor = isLiyo ? '#ef4444' : '#22c55e';
+    const badgeStyle = isLiyo ? 'background:#ef444418;color:#ef4444' : 'background:#22c55e18;color:#22c55e';
+
+    // Next kista breakdown
+    const nextS = schedule[kistaCount];
+    const nextBreakdown = nextS ? `
+      <div style="background:#0f172a;border-radius:8px;padding:10px 12px;margin-top:8px;font-size:12px">
+        <div style="color:#94a3b8;margin-bottom:6px;font-weight:600">📅 ${kistaCount+1} औं किस्ता (EMI: <span style="color:#818cf8">${fmtNPR(emi)}</span>)</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">
+          <div style="background:#1e293b;border-radius:6px;padding:6px 8px">
+            <div style="font-size:10px;color:#64748b">साँवा भाग</div>
+            <div style="color:#22c55e;font-weight:700">${fmtNPR(nextS.principal)}</div>
+          </div>
+          <div style="background:#1e293b;border-radius:6px;padding:6px 8px">
+            <div style="font-size:10px;color:#64748b">व्याज भाग</div>
+            <div style="color:#f87171;font-weight:700">${fmtNPR(nextS.interest)}</div>
+          </div>
+        </div>
+        <div style="margin-top:6px;color:#64748b;font-size:11px">तिरेपछि साँवा बाँकी: <strong style="color:#f1f5f9">${fmtNPR(nextS.balance)}</strong></div>
+      </div>` : (kistaCount >= l.months ? `<div style="background:#22c55e18;border-radius:8px;padding:8px 12px;margin-top:8px;font-size:12px;color:#22c55e">✅ सबै किस्ता सकियो!</div>` : '');
+
+    const d=document.createElement('div');
+    d.className='loan-card';
+    d.style.border=`1px solid ${barColor}22`;
+    d.innerHTML=`
+      <div class="loan-header">
+        <div>
+          <div class="loan-name">${l.name}</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px">${fmtBS(l.startDate)} · ${l.months} महिना · ${l.rate}% व्याज/वर्ष</div>
+        </div>
+        <span class="loan-type-badge" style="${badgeStyle}">${isLiyo?'लिएको':'दिएको'}</span>
+      </div>
+      <div class="loan-progress"><div class="loan-bar" style="width:${pct}%;background:${barColor}"></div></div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#64748b;margin-bottom:6px">
+        <span>साँवा तिरेको ${pct}%</span><span>${kistaCount}/${l.months} किस्ता</span>
+      </div>
+      <div class="loan-stats">
+        <div class="loan-stat"><div class="ls-label">कुल साँवा</div><div class="ls-val" style="color:#f59e0b">${fmtNPR(l.principal)}</div></div>
+        <div class="loan-stat"><div class="ls-label">साँवा बाँकी</div><div class="ls-val" style="color:${barColor}">${fmtNPR(principalBaki)}</div></div>
+        <div class="loan-stat"><div class="ls-label">जम्मा व्याज</div><div class="ls-val" style="color:#f87171">${fmtNPR(totalInterest)}</div></div>
+      </div>
+      <div class="loan-stats" style="margin-top:6px">
+        <div class="loan-stat"><div class="ls-label">तिरेको साँवा</div><div class="ls-val" style="color:#22c55e">${fmtNPR(totalPrinPaid)}</div></div>
+        <div class="loan-stat"><div class="ls-label">तिरेको व्याज</div><div class="ls-val" style="color:#f87171">${fmtNPR(totalInterestPaid)}</div></div>
+        <div class="loan-stat"><div class="ls-label">जम्मा तिरेको</div><div class="ls-val" style="color:#94a3b8">${fmtNPR(totalPaid)}</div></div>
+      </div>
+      ${nextBreakdown}
+      <div class="loan-actions">
+        ${kistaCount < l.months ? `<button class="btn-kista" onclick="openKistaForm(${l.id})">💳 किस्ता थप्नुस्</button>` : ''}
+        <button class="btn-loan-edit" onclick="editLoan(${l.id})">✏️</button>
+        <button class="btn-loan-del" onclick="deleteLoan(${l.id})">🗑️</button>
+      </div>
+      <div class="kista-list" id="kl-${l.id}">
+        ${(l.kistalList||[]).length===0?'<div style="font-size:12px;color:#475569;padding:6px 0">किस्ता छैन</div>':
+          (l.kistalList||[]).slice().reverse().map((k,i,arr)=>{
+            const idx = arr.length-1-i;
+            const s = schedule[idx];
+            return `<div class="kista-item" style="flex-direction:column;align-items:flex-start;gap:4px">
+              <div style="display:flex;justify-content:space-between;width:100%">
+                <span style="font-weight:600">${idx+1} औं किस्ता · ${fmtBS(k.date)}</span>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <span style="color:#818cf8;font-weight:700">${fmtNPR(k.amount)}</span>
+                  <button onclick="deleteKista(${l.id},${idx})" style="background:#450a0a;border:none;border-radius:4px;padding:1px 6px;color:#f87171;cursor:pointer;font-size:10px">✕</button>
+                </div>
+              </div>
+              ${s?`<div style="font-size:10px;color:#64748b">साँवा: <span style="color:#22c55e">${fmtNPR(s.principal)}</span> · व्याज: <span style="color:#f87171">${fmtNPR(s.interest)}</span> · बाँकी साँवा: <span style="color:#f1f5f9">${fmtNPR(s.balance)}</span></div>`:''}
+              ${k.note?`<div style="font-size:10px;color:#475569">${k.note}</div>`:''}
+            </div>`;
+          }).join('')}
+        <button onclick="toggleKista(${l.id})" style="background:transparent;border:none;color:#64748b;font-size:11px;cursor:pointer;padding:4px 0;font-family:inherit">▲ बन्द गर्नुस्</button>
+      </div>
+      <button onclick="toggleKista(${l.id})" id="ktoggle-${l.id}" style="background:transparent;border:none;color:#6366f1;font-size:11px;cursor:pointer;padding:4px 0;font-family:inherit;margin-top:4px">▼ किस्ता हेर्नुस् (${kistaCount})</button>`;
+    list.appendChild(d);
+  });
+}
+
+function toggleKista(id){
+  const el=document.getElementById('kl-'+id);
+  const btn=document.getElementById('ktoggle-'+id);
+  const open=el.classList.toggle('open');
+  if(btn)btn.style.display=open?'none':'block';
+}
+
+// ── DATE PICKER ───────────────────────────────────
+function buildDP(pfx){
+  const mid=`${pfx}dp`;
+  return `
+  <div class="sel-date" id="${pfx}sel-date">मिति छान्नुस्</div>
+  <div class="date-picker">
+    <div class="date-picker-header">
+      <button onclick="dpNav('${pfx}',-1,0)">‹‹</button>
+      <button onclick="dpNav('${pfx}',0,-1)">‹</button>
+      <span id="${mid}-title"></span>
+      <button onclick="dpNav('${pfx}',0,1)">›</button>
+      <button onclick="dpNav('${pfx}',1,0)">››</button>
+    </div>
+    <div class="month-grid" id="${mid}-months"></div>
+    <div class="day-grid" id="${mid}-days"></div>
+  </div>`;
+}
+
+function renderDP(pfx){
+  const mid=`${pfx}dp`;
+  document.getElementById(mid+'-title').textContent=`${BS_MONTHS[dpM]} ${nn(dpY)}`;
+  const mg=document.getElementById(mid+'-months');
+  mg.innerHTML='';
+  BS_MONTHS.forEach((mn,i)=>{
+    const b=document.createElement('button');
+    b.className='month-btn'+(i===dpM?' active':'');
+    b.textContent=mn.substring(0,3);
+    b.onclick=()=>{dpM=i;dpD=1;renderAllDPs()};
+    mg.appendChild(b);
+  });
+  const dg=document.getElementById(mid+'-days');
+  dg.innerHTML='';
+  BS_DAYS.forEach(d=>{const h=document.createElement('div');h.className='day-header';h.textContent=d;dg.appendChild(h)});
+  const fw=bsToAD(dpY,dpM,1).getDay();
+  for(let i=0;i<fw;i++)dg.appendChild(document.createElement('div'));
+  const yi=dpY-BS_START;
+  const dim=(yi>=0&&yi<BS_DATA.length)?BS_DATA[yi][dpM]:30;
+  for(let d=1;d<=dim;d++){
+    const b=document.createElement('button');
+    b.className='day-btn';
+    const isT=dpY===todayBS.year&&dpM===todayBS.month&&d===todayBS.day;
+    const isS=d===dpD;
+    if(isS)b.classList.add('active');else if(isT)b.classList.add('today');
+    b.textContent=nn(d);
+    b.onclick=()=>{dpD=d;dpISO=bsISO(dpY,dpM,d);updateDPDisplays();renderAllDPs()};
+    dg.appendChild(b);
+  }
+}
+
+let activeDPPrefixes=[];
+function renderAllDPs(){activeDPPrefixes.forEach(p=>renderDP(p));updateDPDisplays();}
+function updateDPDisplays(){
+  const txt=`📅 ${nn(dpY)} ${BS_MONTHS[dpM]} ${nn(dpD)}`;
+  activeDPPrefixes.forEach(p=>{const el=document.getElementById(p+'sel-date');if(el)el.textContent=txt});
+}
+function dpNav(pfx,dy,dm){
+  if(dy!==0){dpY+=dy;}
+  else{dpM+=dm;if(dpM<0){dpM=11;dpY--;}else if(dpM>11){dpM=0;dpY++;}}
+  dpD=1;renderAllDPs();
+}
+
+function setDPToday(){dpY=todayBS.year;dpM=todayBS.month;dpD=todayBS.day;dpISO=bsISO(dpY,dpM,dpD);}
+function setDPFromISO(iso){if(iso){const b=isoToBS(iso);dpY=b.year;dpM=b.month;dpD=b.day;dpISO=iso;}}
+
+// ── ENTRY FORM HTML ───────────────────────────────
+let currentType='kharcha';
+function entryFormHTML(pfx){
+  return `
+  <div class="type-toggle">
+    <button class="type-btn" id="${pfx}tbtn-kharcha" onclick="setType('kharcha','${pfx}')">खर्च</button>
+    <button class="type-btn" id="${pfx}tbtn-amdaini" onclick="setType('amdaini','${pfx}')">आम्दानी</button>
+    <button class="type-btn" id="${pfx}tbtn-baki" onclick="setType('baki','${pfx}')">बाँकी</button>
+  </div>
+  <div class="form-group">
+    <div class="ac-wrap">
+      <input id="${pfx}f-title" placeholder="शीर्षक..." autocomplete="off" oninput="onAC(this.value,'${pfx}f-title','${pfx}ac-list')" onkeydown="onACKey(event,'${pfx}f-title','${pfx}ac-list')"/>
+      <div class="ac-list hidden" id="${pfx}ac-list"></div>
+    </div>
+    <input id="${pfx}f-amount" type="number" placeholder="रकम (रू)"/>
+    <div class="form-label">📅 मिति (बि.सं.)</div>
+    ${buildDP(pfx)}
+    <select id="${pfx}f-cat"><option value="">श्रेणी छान्नुस्</option></select>
+    <input id="${pfx}f-note" placeholder="टिप्पणी (ऐच्छिक)"/>
+    <button class="btn-save" id="${pfx}f-save" onclick="saveEntry('${pfx}')">सेभ गर्नुस् ✓</button>
+    <button class="btn-cancel-edit" id="${pfx}f-cancel" onclick="cancelEntryEdit('${pfx}')">रद्द गर्नुस्</button>
+  </div>`;
+}
+
+// ── LOAN FORM HTML ────────────────────────────────
+function loanFormHTML(pfx){
+  return `
+  <div class="form-group">
+    <div class="section-label">कर्जा प्रकार</div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:4px">
+      <button class="type-btn" id="${pfx}lbtn-liyo" onclick="setLoanType('liyo','${pfx}')" style="border-color:#ef4444;background:#ef444418;color:#ef4444">लिएको (तिर्नुपर्ने)</button>
+      <button class="type-btn" id="${pfx}lbtn-diyo" onclick="setLoanType('diyo','${pfx}')">दिएको (असुल गर्नुपर्ने)</button>
+    </div>
+    <input id="${pfx}l-name" placeholder="ऋणदाता/ऋणी को नाम"/>
+    <input id="${pfx}l-principal" type="number" placeholder="कर्जा रकम (रू)"/>
+    <div class="form-row">
+      <input id="${pfx}l-rate" type="number" step="0.1" placeholder="व्याज दर (%)"/>
+      <input id="${pfx}l-months" type="number" placeholder="अवधि (महिना)"/>
+    </div>
+    <div class="form-label">📅 सुरु मिति (बि.सं.)</div>
+    ${buildDP(pfx)}
+    <input id="${pfx}l-note" placeholder="टिप्पणी (ऐच्छिक)"/>
+    <button class="btn-save" id="${pfx}l-save" onclick="saveLoan('${pfx}')" style="background:linear-gradient(135deg,#6366f1,#8b5cf6)">सेभ गर्नुस् ✓</button>
+    <button class="btn-cancel-edit" id="${pfx}l-cancel" onclick="cancelLoanEdit('${pfx}')">रद्द गर्नुस्</button>
+  </div>`;
+}
+
+// ── KISTA FORM HTML ───────────────────────────────
+function kistaFormHTML(pfx){
+  return `
+  <div class="form-group">
+    <input id="${pfx}k-amount" type="number" placeholder="किस्ता रकम (रू)"/>
+    <div class="form-label">📅 किस्ता मिति (बि.सं.)</div>
+    ${buildDP(pfx)}
+    <input id="${pfx}k-note" placeholder="टिप्पणी (ऐच्छिक)"/>
+    <button class="btn-save" id="${pfx}k-save" onclick="saveKista('${pfx}')" style="background:linear-gradient(135deg,#22c55e,#16a34a)">किस्ता सेभ गर्नुस् ✓</button>
+  </div>`;
+}
+
+// ── MODAL / SIDEBAR ────────────────────────────────
+
+// ── BAKI FORM ─────────────────────────────────────
+function bakiFormHTML(pfx){
+  return `
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px">
+    <button class="type-btn" id="${pfx}bbtn-dinu" onclick="setBakiType('dinu','${pfx}')" style="border-color:#22c55e;background:#22c55e18;color:#22c55e">दिनु बाँकी</button>
+    <button class="type-btn" id="${pfx}bbtn-linu" onclick="setBakiType('linu','${pfx}')">लिनु बाँकी</button>
+  </div>
+  <div class="form-group">
+    <input id="${pfx}b-name" placeholder="व्यक्तिको नाम"/>
+    <input id="${pfx}b-amount" type="number" placeholder="रकम (रू)"/>
+    <div class="form-label">📅 मिति (बि.सं.)</div>
+    ${buildDP(pfx)}
+    <input id="${pfx}b-note" placeholder="टिप्पणी (ऐच्छिक)"/>
+    <button class="btn-save" id="${pfx}b-save" onclick="saveBaki('${pfx}')" style="background:linear-gradient(135deg,#22c55e,#16a34a)">सेभ गर्नुस् ✓</button>
+    <button class="btn-cancel-edit" id="${pfx}b-cancel" onclick="cancelBakiEdit('${pfx}')">रद्द गर्नुस्</button>
+  </div>`;
+}
+
+function bakiPayFormHTML(pfx){
+  return `
+  <div class="form-group">
+    <input id="${pfx}bp-amount" type="number" placeholder="भुक्तान रकम (रू)"/>
+    <div class="form-label">📅 मिति (बि.सं.)</div>
+    ${buildDP(pfx)}
+    <input id="${pfx}bp-note" placeholder="टिप्पणी (ऐच्छिक)"/>
+    <button class="btn-save" id="${pfx}bp-save" onclick="saveBakiPay('${pfx}')" style="background:linear-gradient(135deg,#f59e0b,#d97706)">भुक्तान सेभ ✓</button>
+  </div>`;
+}
+
+function setBakiType(t,pfx){
+  bakiType=t;
+  ['dinu','linu'].forEach(x=>{
+    const b=document.getElementById(pfx+'bbtn-'+x);if(!b)return;
+    const col=x==='dinu'?'#22c55e':'#f59e0b';
+    if(x===t){b.style.borderColor=col;b.style.background=col+'18';b.style.color=col}
+    else{b.style.borderColor='transparent';b.style.background='#0f172a';b.style.color='#64748b'}
+  });
+}
+
+function openBakiForm(id=null){
+  editBakiId=id;bakiType='dinu';setDPToday();
+  if(isDesktop()){
+    document.getElementById('sidebar-title').textContent=id?'✏️ बाँकी सम्पादन':'➕ नयाँ बाँकी';
+    document.getElementById('sidebar-content').innerHTML=bakiFormHTML('s-');
+    activeDPPrefixes=['s-'];renderAllDPs();updateDPDisplays();
+    setBakiType('dinu','s-');
+    if(id)fillBakiForm(id,'s-');
+    document.getElementById('desktop-sidebar').style.display='flex';
+  } else {
+    document.getElementById('modal-title').textContent=id?'बाँकी सम्पादन':'नयाँ बाँकी';
+    document.getElementById('modal-content').innerHTML=bakiFormHTML('m-');
+    activeDPPrefixes=['m-'];renderAllDPs();updateDPDisplays();
+    setBakiType('dinu','m-');
+    if(id)fillBakiForm(id,'m-');
+    document.getElementById('modal-overlay').classList.remove('hidden');
+  }
+}
+
+function fillBakiForm(id,pfx){
+  const b=bakis.find(x=>x.id===id);if(!b)return;
+  setBakiType(b.type,pfx);setDPFromISO(b.date);renderAllDPs();updateDPDisplays();
+  setTimeout(()=>{
+    document.getElementById(pfx+'b-name').value=b.name;
+    document.getElementById(pfx+'b-amount').value=b.amount;
+    document.getElementById(pfx+'b-note').value=b.note||'';
+    document.getElementById(pfx+'b-save').textContent='अपडेट गर्नुस् ✓';
+    document.getElementById(pfx+'b-cancel').style.display='block';
+  },50);
+}
+
+function saveBaki(pfx){if(!checkOnline())return;
+  const name=(document.getElementById(pfx+'b-name')||{}).value?.trim();
+  const amount=parseFloat((document.getElementById(pfx+'b-amount')||{}).value);
+  const note=(document.getElementById(pfx+'b-note')||{}).value?.trim();
+  if(!name||!amount||amount<=0){showToast('नाम र रकम भर्नुस्','error');return}
+  const baki={type:bakiType,name,amount,date:dpISO,note,payments:[],settled:false};
+  if(editBakiId!==null){
+    const old=bakis.find(x=>x.id===editBakiId);
+    bakis=bakis.map(x=>x.id===editBakiId?{...baki,id:editBakiId,payments:old?.payments||[],settled:old?.settled||false}:x);
+    editBakiId=null;
+  } else bakis.push({...baki,id:Date.now()});
+  saveLocal();closeModal();updateSidebar();renderAll();
+  showToast('💾 सेभ हुँदैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ सेभ भयो!','success'):showToast('❌ सेभ भएन','error'));
+}
+
+function editBaki(id){openBakiForm(id)}
+function cancelBakiEdit(pfx){editBakiId=null;if(isDesktop())updateSidebar();else closeModal();}
+
+function deleteBaki(id){if(!checkOnline())return;
+  if(confirm('यो बाँकी मेट्ने?')){
+    bakis=bakis.filter(b=>b.id!==id);
+    if(!deletedBakiIds.includes(id))deletedBakiIds.push(id);
+    saveLocal();renderAll();showToast('🗑️ मेट्दैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ मेटियो!','success'):showToast('❌ Error','error'));
+  }
+}
+
+function openBakiPayForm(bakiId){
+  bakiKistaTargetId=bakiId;setDPToday();
+  const b=bakis.find(x=>x.id===bakiId);
+  if(isDesktop()){
+    document.getElementById('sidebar-title').textContent=`💵 भुक्तान — ${b?b.name:''}`;
+    document.getElementById('sidebar-content').innerHTML=bakiPayFormHTML('s-');
+    activeDPPrefixes=['s-'];renderAllDPs();updateDPDisplays();
+    document.getElementById('desktop-sidebar').style.display='flex';
+  } else {
+    document.getElementById('modal-title').textContent='भुक्तान थप्नुस्';
+    document.getElementById('modal-content').innerHTML=bakiPayFormHTML('m-');
+    activeDPPrefixes=['m-'];renderAllDPs();updateDPDisplays();
+    document.getElementById('modal-overlay').classList.remove('hidden');
+  }
+}
+
+function saveBakiPay(pfx){if(!checkOnline())return;
+  const amount=parseFloat((document.getElementById(pfx+'bp-amount')||{}).value);
+  const note=(document.getElementById(pfx+'bp-note')||{}).value?.trim();
+  if(!amount||amount<=0){showToast('रकम भर्नुस्','error');return}
+  bakis=bakis.map(b=>{
+    if(b.id===bakiKistaTargetId){
+      const payments=[...(b.payments||[]),{amount,date:dpISO,note}];
+      const paid=payments.reduce((s,p)=>s+p.amount,0);
+      const settled=paid>=b.amount;
+      return{...b,payments,settled};
+    }return b;
+  });
+  bakiKistaTargetId=null;saveLocal();closeModal();updateSidebar();renderAll();
+  showToast('💾 सेभ हुँदैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ सेभ भयो!','success'):showToast('❌ सेभ भएन','error'));
+}
+
+function openMobileForm(){
+  if(currentPage==='loan'){openLoanForm();return}
+  if(currentPage==='baki'){openBakiForm();return}
+  setDPToday();
+  document.getElementById('modal-title').textContent='नयाँ रेकर्ड';
+  document.getElementById('modal-content').innerHTML=entryFormHTML('m-');
+  activeDPPrefixes=['m-'];
+  renderAllDPs();updateDPDisplays();
+  setType(currentType,'m-');
+  document.getElementById('modal-overlay').classList.remove('hidden');
+}
+
+function openLoanForm(id=null){
+  editLoanId=id;
+  setDPToday();
+  loanType='liyo';
+  // Desktop: show in sidebar (always visible)
+  if(isDesktop()){
+    document.getElementById('sidebar-title').textContent=id?'✏️ कर्जा सम्पादन':'➕ नयाँ कर्जा';
+    document.getElementById('sidebar-content').innerHTML=loanFormHTML('s-');
+    activeDPPrefixes=['s-'];
+    renderAllDPs();updateDPDisplays();
+    setLoanType('liyo','s-');
+    if(id){fillLoanForm(id,'s-')}
+    // Make sidebar visible
+    document.getElementById('desktop-sidebar').style.display='flex';
+  } else {
+    document.getElementById('modal-title').textContent=id?'कर्जा सम्पादन':'नयाँ कर्जा';
+    document.getElementById('modal-content').innerHTML=loanFormHTML('m-');
+    activeDPPrefixes=['m-'];
+    renderAllDPs();updateDPDisplays();
+    setLoanType('liyo','m-');
+    if(id){fillLoanForm(id,'m-')}
+    document.getElementById('modal-overlay').classList.remove('hidden');
+  }
+}
+
+function openKistaForm(loanId){
+  kistaTargetId=loanId;
+  setDPToday();
+  const l=loans.find(x=>x.id===loanId);
+  if(isDesktop()){
+    document.getElementById('sidebar-title').textContent=`💳 किस्ता — ${l?l.name:''}`;
+    document.getElementById('sidebar-content').innerHTML=kistaFormHTML('s-');
+    activeDPPrefixes=['s-'];
+    renderAllDPs();updateDPDisplays();
+    document.getElementById('desktop-sidebar').style.display='flex';
+  } else {
+    document.getElementById('modal-title').textContent='किस्ता थप्नुस्';
+    document.getElementById('modal-content').innerHTML=kistaFormHTML('m-');
+    activeDPPrefixes=['m-'];
+    renderAllDPs();updateDPDisplays();
+    document.getElementById('modal-overlay').classList.remove('hidden');
+  }
+}
+
+function closeModal(){
+  document.getElementById('modal-overlay').classList.add('hidden');
+  editId=null;editLoanId=null;editBakiId=null;kistaTargetId=null;bakiKistaTargetId=null;
+}
+
+function updateSidebar(){
+  if(!isDesktop())return;
+  if(currentPage==='main'){
+    document.getElementById('sidebar-title').textContent='➕ नयाँ रेकर्ड';
+    document.getElementById('sidebar-content').innerHTML=entryFormHTML('s-');
+    activeDPPrefixes=['s-'];
+    setDPToday();renderAllDPs();updateDPDisplays();
+    setType(currentType,'s-');
+  } else if(currentPage==='baki'){
+    document.getElementById('sidebar-title').textContent='➕ नयाँ बाँकी';
+    document.getElementById('sidebar-content').innerHTML=bakiFormHTML('s-');
+    activeDPPrefixes=['s-'];
+    setDPToday();renderAllDPs();updateDPDisplays();
+    setBakiType('dinu','s-');
+  } else {
+    document.getElementById('sidebar-title').textContent='➕ नयाँ कर्जा';
+    document.getElementById('sidebar-content').innerHTML=loanFormHTML('s-');
+    activeDPPrefixes=['s-'];
+    setDPToday();renderAllDPs();updateDPDisplays();
+    setLoanType('liyo','s-');
+  }
+  editId=null;editLoanId=null;editBakiId=null;kistaTargetId=null;bakiKistaTargetId=null;
+}
+
+// ── TYPE SETTERS ──────────────────────────────────
+const TYPE_COLORS2={kharcha:'#ef4444',amdaini:'#22c55e',baki:'#f59e0b'};
+function setType(t,pfx){
+  currentType=t;
+  ['kharcha','amdaini','baki'].forEach(x=>{
+    const b=document.getElementById(pfx+'tbtn-'+x);if(!b)return;
+    if(x===t){b.style.borderColor=TYPE_COLORS2[x];b.style.background=TYPE_COLORS2[x]+'18';b.style.color=TYPE_COLORS2[x]}
+    else{b.style.borderColor='transparent';b.style.background='#0f172a';b.style.color='#64748b'}
+  });
+  const g={kharcha:'#ef4444,#dc2626',amdaini:'#22c55e,#16a34a',baki:'#f59e0b,#d97706'};
+  const sb=document.getElementById(pfx+'f-save');if(sb)sb.style.background=`linear-gradient(135deg,${g[t]})`;
+  const cats=CATS[t]||[];
+  const sel=document.getElementById(pfx+'f-cat');if(!sel)return;
+  sel.innerHTML='<option value="">श्रेणी छान्नुस्</option>';
+  cats.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o)});
+  cats.length===0?sel.classList.add('hidden'):sel.classList.remove('hidden');
+}
+
+function setLoanType(t,pfx){
+  loanType=t;
+  ['liyo','diyo'].forEach(x=>{
+    const b=document.getElementById(pfx+'lbtn-'+x);if(!b)return;
+    const col=x==='liyo'?'#ef4444':'#22c55e';
+    if(x===t){b.style.borderColor=col;b.style.background=col+'18';b.style.color=col}
+    else{b.style.borderColor='transparent';b.style.background='#0f172a';b.style.color='#64748b'}
+  });
+}
+
+// ── SAVE ENTRY ────────────────────────────────────
+function saveEntry(pfx){if(!checkOnline())return;
+  const title=(document.getElementById(pfx+'f-title')||{}).value?.trim();
+  const amount=parseFloat((document.getElementById(pfx+'f-amount')||{}).value);
+  const cat=(document.getElementById(pfx+'f-cat')||{}).value;
+  const note=(document.getElementById(pfx+'f-note')||{}).value?.trim();
+  if(!title||!amount||amount<=0){
+    if(document.getElementById(pfx+'f-title'))document.getElementById(pfx+'f-title').style.borderColor=!title?'#ef4444':'#334155';
+    if(document.getElementById(pfx+'f-amount'))document.getElementById(pfx+'f-amount').style.borderColor=(!amount||amount<=0)?'#ef4444':'#334155';
+    return;
+  }
+  const e={type:currentType,title,category:cat,amount,date:dpISO,note};
+  if(editId!==null){entries=entries.map(x=>x.id===editId?{...e,id:editId}:x);editId=null}
+  else entries.push({...e,id:Date.now()});
+  saveLocal();closeModal();updateSidebar();renderAll();
+  showToast('💾 सेभ हुँदैछ...','success');
+  pushToSheet().then(ok=>ok?showToast('✅ सेभ भयो!','success'):showToast('❌ सेभ भएन','error'));
+}
+
+function editEntry(id){
+  const e=entries.find(x=>x.id===id);if(!e)return;
+  editId=id;
+  setDPFromISO(e.date);
+  if(isDesktop()){
+    document.getElementById('sidebar-title').textContent='✏️ सम्पादन गर्नुस्';
+    document.getElementById('sidebar-content').innerHTML=entryFormHTML('s-');
+    activeDPPrefixes=['s-'];renderAllDPs();updateDPDisplays();
+    setType(e.type,'s-');
+    setTimeout(()=>{
+      document.getElementById('s-f-title').value=e.title;
+      document.getElementById('s-f-amount').value=e.amount;
+      document.getElementById('s-f-cat').value=e.category;
+      document.getElementById('s-f-note').value=e.note;
+      document.getElementById('s-f-save').textContent='अपडेट गर्नुस् ✓';
+      document.getElementById('s-f-cancel').style.display='block';
+    },50);
+  } else {
+    document.getElementById('modal-title').textContent='सम्पादन गर्नुस्';
+    document.getElementById('modal-content').innerHTML=entryFormHTML('m-');
+    activeDPPrefixes=['m-'];renderAllDPs();updateDPDisplays();
+    setType(e.type,'m-');
+    setTimeout(()=>{
+      document.getElementById('m-f-title').value=e.title;
+      document.getElementById('m-f-amount').value=e.amount;
+      document.getElementById('m-f-cat').value=e.category;
+      document.getElementById('m-f-note').value=e.note;
+      document.getElementById('m-f-save').textContent='अपडेट गर्नुस् ✓';
+      document.getElementById('m-f-cancel').style.display='block';
+    },50);
+    document.getElementById('modal-overlay').classList.remove('hidden');
+  }
+}
+
+function cancelEntryEdit(pfx){editId=null;if(isDesktop())updateSidebar();else closeModal();}
+
+function deleteEntry(id){if(!checkOnline())return;
+  if(confirm('यो रेकर्ड मेट्ने?')){
+    entries=entries.filter(e=>e.id!==id);
+    if(!deletedIds.includes(id))deletedIds.push(id);
+    saveLocal();renderAll();
+    showToast('🗑️ मेट्दैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ मेटियो!','success'):showToast('❌ Error','error'));
+  }
+}
+
+// ── SAVE LOAN ─────────────────────────────────────
+function fillLoanForm(id,pfx){
+  const l=loans.find(x=>x.id===id);if(!l)return;
+  setLoanType(l.type,pfx);setDPFromISO(l.startDate);
+  renderAllDPs();updateDPDisplays();
+  setTimeout(()=>{
+    document.getElementById(pfx+'l-name').value=l.name;
+    document.getElementById(pfx+'l-principal').value=l.principal;
+    document.getElementById(pfx+'l-rate').value=l.rate;
+    document.getElementById(pfx+'l-months').value=l.months;
+    document.getElementById(pfx+'l-note').value=l.note||'';
+    document.getElementById(pfx+'l-save').textContent='अपडेट गर्नुस् ✓';
+    document.getElementById(pfx+'l-cancel').style.display='block';
+  },50);
+}
+
+function saveLoan(pfx){if(!checkOnline())return;
+  const name=(document.getElementById(pfx+'l-name')||{}).value?.trim();
+  const principal=parseFloat((document.getElementById(pfx+'l-principal')||{}).value);
+  const rate=parseFloat((document.getElementById(pfx+'l-rate')||{}).value)||0;
+  const months=parseInt((document.getElementById(pfx+'l-months')||{}).value)||0;
+  const note=(document.getElementById(pfx+'l-note')||{}).value?.trim();
+  if(!name||!principal||principal<=0){showToast('नाम र रकम भर्नुस्','error');return}
+  const loan={type:loanType,name,principal,rate,months,startDate:dpISO,note,kistalList:[]};
+  if(editLoanId!==null){
+    const old=loans.find(x=>x.id===editLoanId);
+    loans=loans.map(x=>x.id===editLoanId?{...loan,id:editLoanId,kistalList:old?.kistalList||[]}:x);
+    editLoanId=null;
+  } else loans.push({...loan,id:Date.now()});
+  saveLocal();closeModal();updateSidebar();renderAll();
+  showToast('💾 सेभ हुँदैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ सेभ भयो!','success'):showToast('❌ सेभ भएन','error'));
+}
+
+function editLoan(id){openLoanForm(id)}
+function cancelLoanEdit(pfx){editLoanId=null;if(isDesktop())updateSidebar();else closeModal();}
+
+function deleteLoan(id){if(!checkOnline())return;
+  if(confirm('यो कर्जा मेट्ने?')){
+    loans=loans.filter(l=>l.id!==id);
+    if(!deletedLoanIds.includes(id))deletedLoanIds.push(id);
+    saveLocal();renderAll();showToast('🗑️ मेट्दैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ मेटियो!','success'):showToast('❌ Error','error'));
+  }
+}
+
+// ── KISTA ─────────────────────────────────────────
+function saveKista(pfx){if(!checkOnline())return;
+  const amount=parseFloat((document.getElementById(pfx+'k-amount')||{}).value);
+  const note=(document.getElementById(pfx+'k-note')||{}).value?.trim();
+  if(!amount||amount<=0){showToast('रकम भर्नुस्','error');return}
+  loans=loans.map(l=>{
+    if(l.id===kistaTargetId){
+      return{...l,kistalList:[...(l.kistalList||[]),{amount,date:dpISO,note}]};
+    }return l;
+  });
+  kistaTargetId=null;saveLocal();closeModal();updateSidebar();renderAll();
+  showToast('💾 सेभ हुँदैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ सेभ भयो!','success'):showToast('❌ सेभ भएन','error'));
+}
+
+function deleteKista(loanId,kIdx){if(!checkOnline())return;
+  if(confirm('यो किस्ता मेट्ने?')){
+    loans=loans.map(l=>{
+      if(l.id===loanId){
+        const kl=[...(l.kistalList||[])];kl.splice(kIdx,1);return{...l,kistalList:kl};
+      }return l;
+    });
+    saveLocal();renderAll();showToast('🗑️ मेट्दैछ...','success');pushToSheet().then(ok=>ok?showToast('✅ मेटियो!','success'):showToast('❌ Error','error'));
+  }
+}
+
+// ── AUTOCOMPLETE ──────────────────────────────────
+function onAC(val,inId,listId){
+  const list=document.getElementById(listId);
+  if(val.length<2){list.classList.add('hidden');return}
+  const q=val.toLowerCase();
+  const seen=new Map();
+  entries.forEach(e=>{const k=e.title.toLowerCase();if(k.includes(q)&&k!==q&&!seen.has(k))seen.set(k,e)});
+  const sugg=[...seen.values()].slice(0,6);
+  if(!sugg.length){list.classList.add('hidden');return}
+  acIdx=-1;list.innerHTML='';
+  sugg.forEach(e=>{
+    const d=document.createElement('div');d.className='ac-item';
+    const re=new RegExp('('+val.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','gi');
+    const h=e.title.replace(re,'<mark style="background:#6366f133;color:#818cf8;border-radius:3px">$1</mark>');
+    d.innerHTML=`<span>${h}</span><span class="ac-meta">${e.category||''} · ${fmtBS(e.date)}</span>`;
+    d.onmousedown=(ev)=>{ev.preventDefault();document.getElementById(inId).value=e.title;list.classList.add('hidden');
+      const catId=inId.replace('f-title','f-cat');const cs=document.getElementById(catId);if(cs&&e.type===currentType)setTimeout(()=>cs.value=e.category,50);
+    };
+    list.appendChild(d);
+  });
+  list.classList.remove('hidden');
+}
+
+function onACKey(ev,inId,listId){
+  const list=document.getElementById(listId);
+  const items=list.querySelectorAll('.ac-item');
+  if(list.classList.contains('hidden')||!items.length)return;
+  if(ev.key==='ArrowDown'){ev.preventDefault();acIdx=Math.min(acIdx+1,items.length-1);items.forEach((el,i)=>el.classList.toggle('active',i===acIdx))}
+  else if(ev.key==='ArrowUp'){ev.preventDefault();acIdx=Math.max(acIdx-1,-1);items.forEach((el,i)=>el.classList.toggle('active',i===acIdx))}
+  else if(ev.key==='Enter'&&acIdx>=0){ev.preventDefault();items[acIdx].dispatchEvent(new MouseEvent('mousedown'))}
+  else if(ev.key==='Escape')list.classList.add('hidden');
+}
+document.addEventListener('click',e=>{if(!e.target.closest('.ac-wrap'))document.querySelectorAll('.ac-list').forEach(el=>el.classList.add('hidden'))});
+
+// ── INIT ──────────────────────────────────────────
+window.addEventListener('load',()=>{
+  document.getElementById('today-bs').textContent=`आज: ${nn(todayBS.year)} ${BS_MONTHS[todayBS.month]} ${nn(todayBS.day)}`;
+  setFilter('all');
+  setBakiFilter('all');
+  updateSidebar();
+  // Show offline banner until data loads
+  showOfflineBanner(true);
+  renderAll(); // renders empty state
+  syncNow();   // fetches from sheet, sets isOnline=true on success
+});
+window.addEventListener('resize',()=>updateSidebar());
+</script>
+</body>
+</html>
